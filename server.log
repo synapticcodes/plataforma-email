@@ -1,0 +1,95 @@
+
+> disparador-emails@1.0.0 start
+> node src/index.js
+
+
+🚀 Servidor local iniciado na porta 3000
+📧 API Disparador de Emails disponível em:
+   • Health Check: http://localhost:3000/
+   • Enviar Email: http://localhost:3000/send-email (POST)
+   • Subscrever:   http://localhost:3000/subscribe (POST)
+
+📋 Exemplo de requisição:
+   curl -X POST http://localhost:3000/send-email \
+        -H "Content-Type: application/json" \
+        -d '{"subject":"Teste","message":"Olá mundo!"}'
+
+⚙️ Configure o arquivo .env antes de usar!
+🌐 Deploy: Conecte ao GitHub e configure no Netlify
+
+Erro não tratado: SyntaxError: Bad escaped character in JSON at position 123 (line 1 column 124)
+    at JSON.parse (<anonymous>)
+    at parse (/Users/wolfgangpitta/Desktop/projeto_disparador_emails/node_modules/body-parser/lib/types/json.js:92:19)
+    at /Users/wolfgangpitta/Desktop/projeto_disparador_emails/node_modules/body-parser/lib/read.js:128:18
+    at AsyncResource.runInAsyncScope (node:async_hooks:214:14)
+    at invokeCallback (/Users/wolfgangpitta/Desktop/projeto_disparador_emails/node_modules/raw-body/index.js:238:16)
+    at done (/Users/wolfgangpitta/Desktop/projeto_disparador_emails/node_modules/raw-body/index.js:227:7)
+    at IncomingMessage.onEnd (/Users/wolfgangpitta/Desktop/projeto_disparador_emails/node_modules/raw-body/index.js:287:7)
+    at IncomingMessage.emit (node:events:518:28)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  expose: true,
+  statusCode: 400,
+  status: 400,
+  body: '{"subject":"Teste SES Direto","message":"Este email foi enviado diretamente via AWS SES para todos os contatos cadastrados\\! Olá {nome}, este email foi personalizado para {email}."}',
+  type: 'entity.parse.failed'
+}
+2025-08-01T19:41:21.364Z - POST /send-email-direct
+❌ Erro ao enviar para teste@exemplo.com: User `arn:aws:iam::851725384725:user/aws_cli' is not authorized to perform `ses:SendEmail' on resource `arn:aws:ses:sa-east-1:851725384725:identity/lembretescredilly.com'
+❌ Erro ao enviar para usuario@teste.com: User `arn:aws:iam::851725384725:user/aws_cli' is not authorized to perform `ses:SendEmail' on resource `arn:aws:ses:sa-east-1:851725384725:identity/lembretescredilly.com'
+❌ Erro ao enviar para comercial@meunomeok.com: User `arn:aws:iam::851725384725:user/aws_cli' is not authorized to perform `ses:SendEmail' on resource `arn:aws:ses:sa-east-1:851725384725:identity/lembretescredilly.com'
+2025-08-01T19:49:07.486Z - GET /contacts
+2025-08-01T19:49:07.898Z - GET /contacts
+2025-08-01T19:49:18.260Z - POST /add-contact
+2025-08-01T19:49:18.462Z - GET /contacts
+2025-08-01T19:49:21.094Z - GET /templates
+2025-08-01T19:49:21.224Z - GET /templates
+2025-08-01T19:49:22.920Z - GET /templates
+2025-08-01T19:49:22.922Z - GET /contacts
+2025-08-01T19:49:22.928Z - GET /campaigns
+2025-08-01T19:49:23.016Z - GET /templates
+2025-08-01T19:49:23.122Z - GET /campaigns
+2025-08-01T19:49:23.136Z - GET /contacts
+2025-08-01T19:49:25.923Z - GET /contacts
+2025-08-01T19:49:26.033Z - GET /contacts
+2025-08-01T19:49:28.898Z - GET /templates
+2025-08-01T19:49:28.995Z - GET /templates
+2025-08-01T19:49:29.877Z - GET /campaigns
+2025-08-01T19:49:29.880Z - GET /templates
+2025-08-01T19:49:29.882Z - GET /contacts
+2025-08-01T19:49:29.959Z - GET /campaigns
+2025-08-01T19:49:30.048Z - GET /templates
+2025-08-01T19:49:30.095Z - GET /contacts
+2025-08-01T19:49:41.728Z - POST /create-campaign
+2025-08-01T19:49:41.929Z - GET /campaigns
+2025-08-01T19:49:41.930Z - GET /templates
+2025-08-01T19:49:41.933Z - GET /contacts
+2025-08-01T19:49:45.134Z - POST /send-campaign
+🚀 Iniciando envio de campanha para 2 contatos
+✅ Email enviado para teste@exemplo.com - MessageId: 01030198672eedae-dbe963a2-b17c-4c97-858a-ea9368cfa195-000000
+✅ Email enviado para pedro@meunomeok.com - MessageId: 01030198672eeef5-432ab70b-1ec7-4805-a102-ae3d0e859f12-000000
+🎉 Campanha finalizada: 2/2 emails enviados
+2025-08-01T19:49:46.184Z - GET /campaigns
+2025-08-01T19:49:46.185Z - GET /templates
+2025-08-01T19:49:46.189Z - GET /contacts
+2025-08-01T19:56:30.957Z - GET /templates
+2025-08-01T19:56:30.963Z - GET /contacts
+2025-08-01T19:56:30.964Z - GET /campaigns
+2025-08-01T20:01:41.412Z - GET /
+2025-08-01T20:01:41.414Z - GET /
+2025-08-01T20:01:47.583Z - GET /contacts
+2025-08-01T20:01:48.028Z - GET /contacts
+2025-08-01T20:01:50.477Z - GET /contacts
+2025-08-01T20:01:50.478Z - GET /campaigns
+2025-08-01T20:01:50.614Z - GET /contacts
+2025-08-01T20:01:50.658Z - GET /campaigns
+2025-08-01T20:01:51.252Z - GET /email-config
+2025-08-01T20:01:51.257Z - GET /email-config
+2025-08-01T20:01:54.008Z - GET /campaigns
+2025-08-01T20:01:54.010Z - GET /contacts
+2025-08-01T20:01:54.098Z - GET /contacts
+2025-08-01T20:01:54.107Z - GET /campaigns
+2025-08-01T20:01:54.465Z - GET /email-config
+2025-08-01T20:01:54.471Z - GET /email-config
+2025-08-01T20:02:35.849Z - GET /email-config
+Recebido SIGTERM, encerrando servidor...

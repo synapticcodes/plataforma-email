@@ -1,0 +1,17 @@
+[functions]
+  directory = "src/functions"
+
+[build]
+  publish = "frontend/dist"
+  command = "npm install && cd frontend && npm install && npm run build"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# Redirecionar todas as rotas SPA para index.html (React Router, se usado no futuro)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

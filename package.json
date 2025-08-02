@@ -1,0 +1,29 @@
+{
+  "name": "disparador-emails",
+  "version": "1.0.0",
+  "description": "API serverless para disparar emails usando AWS SNS",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node src/index.js"
+  },
+  "keywords": [
+    "aws",
+    "sns",
+    "email",
+    "serverless",
+    "netlify"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-sesv2": "^3.859.0",
+    "@aws-sdk/client-sns": "^3.600.0",
+    "@supabase/supabase-js": "^2.53.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

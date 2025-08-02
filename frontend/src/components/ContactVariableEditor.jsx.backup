@@ -1,0 +1,404 @@
+import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
+
+// Error Boundary Component
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('ContactVariableEditor Error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <div className="text-center">
+              <div className="text-red-600 text-4xl mb-4">⚠️</div>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">Erro no Editor de Variáveis</h2>
+              <p className="text-gray-600 mb-4">Ocorreu um erro inesperado. Tente novamente.</p>
+              <button
+                onClick={() => {
+                  this.setState({ hasError: false, error: null });
+                  if (this.props.onClose) this.props.onClose();
+                }}
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+const ContactVariableEditor = ({ contactEmail, isOpen, onClose, onSave }) => {
+  console.log('ContactVariableEditor render:', { contactEmail, isOpen, onClose: !!onClose, onSave: !!onSave });
+  
+  const [variables, setVariables] = useState({});
+  const [universalVariables, setUniversalVariables] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [newVar, setNewVar] = useState({ name: '', value: '' });
+
+  // Defensive check for required props
+  if (isOpen && !contactEmail) {
+    console.error('ContactVariableEditor: contactEmail is required when isOpen is true');
+    return null;
+  }
+
+  if (isOpen && !onClose) {
+    console.error('ContactVariableEditor: onClose callback is required');
+    return null;
+  }
+
+  // Funções da API
+  const getContactVariables = async (email) => {
+    try {
+      const response = await fetch(`/contacts/${encodeURIComponent(email)}/variables`);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('getContactVariables error:', error);
+      throw new Error(`Erro ao carregar variáveis: ${error.message}`);
+    }
+  };
+
+  const updateContactVariables = async (email, variables) => {
+    try {
+      const response = await fetch(`/contacts/${encodeURIComponent(email)}/variables`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ variables })
+      });
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw new Error('Erro de conexão');
+    }
+  };
+
+  const deleteContactVariables = async (email) => {
+    try {
+      const response = await fetch(`/contacts/${encodeURIComponent(email)}/variables`, {
+        method: 'DELETE'
+      });
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw new Error('Erro de conexão');
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && contactEmail) {
+      loadContactVariables();
+    }
+  }, [isOpen, contactEmail]);
+
+  const loadContactVariables = async () => {
+    if (!contactEmail) {
+      console.error('loadContactVariables: contactEmail is missing');
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      const response = await getContactVariables(contactEmail);
+      
+      if (response && response.success) {
+        setVariables(response.variables || {});
+        setUniversalVariables(response.universalVariables || {});
+      } else {
+        console.error('loadContactVariables: API returned error', response);
+        toast.error(response?.error || 'Erro ao carregar variáveis do contato');
+      }
+    } catch (error) {
+      console.error('loadContactVariables error:', error);
+      toast.error(`Erro ao carregar variáveis: ${error.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddVariable = () => {
+    if (!newVar.name.trim() || !newVar.value.trim()) {
+      toast.error('Nome e valor são obrigatórios');
+      return;
+    }
+
+    // Validar nome da variável
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(newVar.name.trim())) {
+      toast.error('Nome deve conter apenas letras, números e underscore, começando com letra');
+      return;
+    }
+
+    setVariables(prev => ({
+      ...prev,
+      [newVar.name.trim()]: newVar.value.trim()
+    }));
+
+    setNewVar({ name: '', value: '' });
+    toast.success(`Variável '${newVar.name}' adicionada!`);
+  };
+
+  const handleUpdateVariable = (name, value) => {
+    setVariables(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleDeleteVariable = (name) => {
+    if (!window.confirm(`Remover variável '${name}' deste contato?`)) {
+      return;
+    }
+
+    setVariables(prev => {
+      const updated = { ...prev };
+      delete updated[name];
+      return updated;
+    });
+
+    toast.success(`Variável '${name}' removida!`);
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      const response = await updateContactVariables(contactEmail, variables);
+      if (response.success) {
+        toast.success('Variáveis do contato salvas!');
+        if (onSave) onSave();
+        onClose();
+      } else {
+        toast.error(response.error);
+      }
+    } catch (error) {
+      toast.error(`Erro ao salvar: ${error.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResetToUniversal = async () => {
+    if (!window.confirm('Remover todas as variáveis específicas e usar apenas as universais?')) {
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const response = await deleteContactVariables(contactEmail);
+      if (response.success) {
+        setVariables({});
+        toast.success('Variáveis específicas removidas! Contato usará variáveis universais.');
+      } else {
+        toast.error(response.error);
+      }
+    } catch (error) {
+      toast.error(`Erro ao resetar: ${error.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen) {
+    console.log('ContactVariableEditor: not open, returning null');
+    return null;
+  }
+
+  console.log('ContactVariableEditor: rendering modal');
+
+  return (
+    <ErrorBoundary onClose={onClose}>
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        {/* Cabeçalho */}
+        <div className="p-6 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">
+                🔧 Variáveis Específicas
+              </h2>
+              <p className="text-sm text-gray-600 mt-1">
+                Configurar variáveis para: <strong>{contactEmail}</strong>
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600 text-2xl"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="p-8 text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Carregando variáveis...</p>
+          </div>
+        ) : (
+          <div className="p-6 space-y-6">
+            {/* Explicação */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <div className="text-blue-600 text-lg">💡</div>
+                <div className="text-sm text-blue-800">
+                  <p className="font-medium mb-1">Como funciona:</p>
+                  <ul className="space-y-1">
+                    <li>• Variáveis específicas têm <strong>prioridade</strong> sobre as universais</li>
+                    <li>• Se não definir aqui, usará o valor universal</li>
+                    <li>• Exemplo: <code className="bg-blue-100 px-1 rounded">{{vencimento}}</code> pode ser diferente para cada contato</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* Adicionar Nova Variável */}
+            <div className="border border-gray-200 rounded-lg p-4">
+              <h3 className="font-medium text-gray-900 mb-3">➕ Adicionar Variável Específica</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  value={newVar.name}
+                  onChange={(e) => setNewVar(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="nome_variavel"
+                  className="px-3 py-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 focus:border-transparent"
+                />
+                <input
+                  type="text"
+                  value={newVar.value}
+                  onChange={(e) => setNewVar(prev => ({ ...prev, value: e.target.value }))}
+                  placeholder="valor específico"
+                  className="px-3 py-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 focus:border-transparent"
+                />
+                <button
+                  onClick={handleAddVariable}
+                  className="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 transition-colors"
+                >
+                  ➕ Adicionar
+                </button>
+              </div>
+            </div>
+
+            {/* Lista de Variáveis Específicas */}
+            <div className="border border-gray-200 rounded-lg p-4">
+              <h3 className="font-medium text-gray-900 mb-3">
+                📋 Variáveis Específicas ({Object.keys(variables).length})
+              </h3>
+              
+              {Object.keys(variables).length === 0 ? (
+                <div className="text-center py-6 text-gray-500">
+                  <div className="text-2xl mb-2">📝</div>
+                  <p>Nenhuma variável específica configurada</p>
+                  <p className="text-xs">Este contato usará apenas as variáveis universais</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {Object.entries(variables).map(([name, value]) => (
+                    <div key={name} className="flex items-center gap-3 p-3 bg-gray-50 rounded">
+                      <div className="font-mono text-sm bg-orange-100 text-orange-700 px-2 py-1 rounded">
+                        {'{{'}{name}{'}}'}
+                      </div>
+                      <input
+                        type="text"
+                        value={value}
+                        onChange={(e) => handleUpdateVariable(name, e.target.value)}
+                        className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 focus:border-transparent"
+                      />
+                      <button
+                        onClick={() => handleDeleteVariable(name)}
+                        className="px-2 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Variáveis Universais (Reference) */}
+            {Object.keys(universalVariables).length > 0 && (
+              <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <h3 className="font-medium text-gray-700 mb-3">
+                  🌍 Variáveis Universais (para referência)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                  {Object.entries(universalVariables).map(([name, value]) => (
+                    <div key={name} className="flex items-center gap-2">
+                      <code className="bg-blue-100 text-blue-700 px-1 rounded text-xs">
+                        {'{{'}{name}{'}}'}
+                      </code>
+                      <span className="text-gray-600 truncate" title={value}>
+                        {value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="p-6 border-t border-gray-200 flex justify-between">
+          <button
+            onClick={handleResetToUniversal}
+            disabled={saving}
+            className="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 disabled:opacity-50 transition-colors text-sm"
+          >
+            🔄 Usar Apenas Universais
+          </button>
+          
+          <div className="flex gap-3">
+            <button
+              onClick={onClose}
+              disabled={saving}
+              className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 disabled:opacity-50 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center gap-2"
+            >
+              {saving ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  Salvando...
+                </>
+              ) : (
+                <>
+                  💾 Salvar Variáveis
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </ErrorBoundary>
+  );
+};
+
+export default ContactVariableEditor;

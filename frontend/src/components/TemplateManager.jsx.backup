@@ -1,0 +1,665 @@
+import React, { useState, useEffect } from 'react';
+import { createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, validateTemplate, formatApiError } from '../services/api';
+import { toast } from 'react-toastify';
+import HighlightedTextArea from './HighlightedTextArea';
+
+const TemplateManager = () => {
+  const [templates, setTemplates] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState(null);
+  const [viewingTemplate, setViewingTemplate] = useState(null);
+  const [formData, setFormData] = useState({
+    nome: '',
+    html_content: ''
+  });
+  const [errors, setErrors] = useState({});
+  const [validation, setValidation] = useState({ isValid: true, errors: [], warnings: [] });
+
+  // Carregar templates ao montar o componente
+  useEffect(() => {
+    loadTemplates();
+  }, []);
+
+  // Validar template sempre que o conteúdo mudar
+  useEffect(() => {
+    if (formData.html_content) {
+      const validationResult = validateTemplate(formData.html_content);
+      setValidation(validationResult);
+    }
+  }, [formData.html_content]);
+
+  // Função para carregar templates
+  const loadTemplates = async () => {
+    setLoading(true);
+    try {
+      const response = await getTemplates();
+      setTemplates(response.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar templates:', error);
+      toast.error(`Erro ao carregar templates: ${formatApiError(error)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Atualizar campos do formulário
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+
+    // Limpar erro do campo
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
+  };
+
+  // Validação do formulário
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.nome.trim()) {
+      newErrors.nome = 'Nome é obrigatório';
+    }
+
+    if (!formData.html_content.trim()) {
+      newErrors.html_content = 'Conteúdo HTML é obrigatório';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0 && validation.isValid;
+  };
+
+  // Submeter formulário (delegado para handleSaveTemplate)
+  const handleSubmit = handleSaveTemplate;
+
+  // Inserir template básico
+  const insertBasicTemplate = () => {
+    const basicTemplate = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Marketing</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: #007bff; color: white; padding: 20px; text-align: center; }
+        .content { padding: 20px; background: #f8f9fa; }
+        .footer { background: #343a40; color: white; padding: 15px; text-align: center; font-size: 12px; }
+        .btn { background: #28a745; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Olá, {nome}!</h1>
+        </div>
+        
+        <div class="content">
+            <h2>Temos uma novidade para você!</h2>
+            <p>Prezado(a) {nome},</p>
+            <p>Este é um email personalizado enviado para <strong>{email}</strong>.</p>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="#" class="btn">Call to Action</a>
+            </div>
+            
+            <p>Atenciosamente,<br>Equipe de Marketing</p>
+        </div>
+        
+        <div class="footer">
+            <p>© 2024 Sua Empresa. Todos os direitos reservados.</p>
+            <p>Você recebeu este email porque se inscreveu em nossa newsletter.</p>
+            <p><a href="#" style="color: #adb5bd;">Cancelar inscrição</a></p>
+        </div>
+    </div>
+</body>
+</html>`;
+
+    setFormData(prev => ({
+      ...prev,
+      html_content: basicTemplate
+    }));
+    
+    toast.info('📝 Template básico inserido! Você pode editá-lo conforme necessário.');
+  };
+
+  // Inserir template promocional
+  const insertPromoTemplate = () => {
+    const promoTemplate = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oferta Especial</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f4f4f4; }
+        .container { max-width: 600px; margin: 0 auto; background: white; }
+        .header { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; padding: 30px; text-align: center; }
+        .promo-badge { background: #ffeaa7; color: #2d3436; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; margin: 10px 0; }
+        .content { padding: 30px; }
+        .highlight { background: #74b9ff; color: white; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0; }
+        .btn { background: #00b894; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; display: inline-block; }
+        .footer { background: #2d3436; color: white; padding: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎉 OFERTA ESPECIAL 🎉</h1>
+            <div class="promo-badge">APENAS HOJE</div>
+            <h2>Olá, {nome}!</h2>
+        </div>
+        
+        <div class="content">
+            <h2>Não perca esta oportunidade única!</h2>
+            <p>Caro(a) {nome}, preparamos uma oferta especial exclusiva para <strong>{email}</strong>.</p>
+            
+            <div class="highlight">
+                <h3>🔥 DESCONTO DE 50% 🔥</h3>
+                <p>Em todos os nossos produtos</p>
+            </div>
+            
+            <p>✅ Válido apenas por tempo limitado<br>
+            ✅ Frete grátis para todo o Brasil<br>
+            ✅ Garantia de 30 dias</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="#" class="btn">🛒 APROVEITAR OFERTA</a>
+            </div>
+            
+            <p><em>Oferta válida até às 23:59 de hoje. Não perca!</em></p>
+        </div>
+        
+        <div class="footer">
+            <p>© 2024 Sua Loja. Todos os direitos reservados.</p>
+            <p><a href="#" style="color: #74b9ff;">Cancelar inscrição</a></p>
+        </div>
+    </div>
+</body>
+</html>`;
+
+    setFormData(prev => ({
+      ...prev,
+      html_content: promoTemplate
+    }));
+    
+    toast.info('🛍️ Template promocional inserido!');
+  };
+
+  // Função para visualizar template
+  const handleViewTemplate = async (templateId) => {
+    try {
+      setLoading(true);
+      const response = await getTemplate(templateId);
+      if (response.success) {
+        setViewingTemplate(response.data);
+      } else {
+        toast.error('Erro ao carregar template para visualização');
+      }
+    } catch (error) {
+      console.error('Erro ao carregar template:', error);
+      toast.error(`Erro ao carregar template: ${formatApiError(error)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Função para iniciar edição de template
+  const handleEditTemplate = async (templateId) => {
+    try {
+      setLoading(true);
+      const response = await getTemplate(templateId);
+      if (response.success) {
+        setEditingTemplate(response.data);
+        setFormData({
+          nome: response.data.nome,
+          html_content: response.data.html_content
+        });
+        setShowForm(true);
+        setPreviewMode(false);
+      } else {
+        toast.error('Erro ao carregar template para edição');
+      }
+    } catch (error) {
+      console.error('Erro ao carregar template:', error);
+      toast.error(`Erro ao carregar template: ${formatApiError(error)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Função para salvar template (criar ou atualizar)
+  const handleSaveTemplate = async (e) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
+      toast.error('Por favor, corrija os erros no formulário');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (editingTemplate) {
+        // Atualizar template existente
+        const response = await updateTemplate(editingTemplate.id, formData);
+        if (response.success) {
+          toast.success('✅ Template atualizado com sucesso!');
+        } else {
+          toast.error('Erro ao atualizar template');
+        }
+      } else {
+        // Criar novo template
+        await createTemplate(formData);
+        toast.success('✅ Template criado com sucesso!');
+      }
+      
+      // Limpar formulário e estados
+      setFormData({ nome: '', html_content: '' });
+      setEditingTemplate(null);
+      setShowForm(false);
+      setPreviewMode(false);
+      
+      // Recarregar lista de templates
+      await loadTemplates();
+      
+    } catch (error) {
+      const errorMessage = formatApiError(error);
+      const action = editingTemplate ? 'atualizar' : 'criar';
+      toast.error(`❌ Erro ao ${action} template: ${errorMessage}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Função para deletar template
+  const handleDeleteTemplate = async (templateId, templateName) => {
+    if (!window.confirm(`Tem certeza que deseja deletar o template "${templateName}"?\n\nEsta ação não pode ser desfeita.`)) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await deleteTemplate(templateId);
+      if (response.success) {
+        toast.success(`✅ Template "${templateName}" deletado com sucesso!`);
+        await loadTemplates();
+      } else {
+        toast.error('Erro ao deletar template');
+      }
+    } catch (error) {
+      console.error('Erro ao deletar template:', error);
+      toast.error(`Erro ao deletar template: ${formatApiError(error)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Função para cancelar edição
+  const handleCancelEdit = () => {
+    setEditingTemplate(null);
+    setShowForm(false);
+    setPreviewMode(false);
+    setFormData({ nome: '', html_content: '' });
+    setErrors({});
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+            📄 Gerenciar Templates
+          </h2>
+          <p className="text-gray-600 mt-1">
+            Crie e gerencie templates de email personalizados
+          </p>
+        </div>
+        
+        <button
+          onClick={() => {
+            if (showForm) {
+              handleCancelEdit();
+            } else {
+              setShowForm(true);
+            }
+          }}
+          className="btn-primary flex items-center gap-2"
+          disabled={loading}
+        >
+          {showForm ? '❌ Cancelar' : '➕ Novo Template'}
+        </button>
+      </div>
+
+      {/* Formulário para criar template */}
+      {showForm && (
+        <div className="card fade-in">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-800">
+              {editingTemplate ? '✏️ Editar Template' : '➕ Criar Novo Template'}
+            </h3>
+            
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewMode(!previewMode)}
+                className="text-blue-600 hover:text-blue-800 text-sm"
+                disabled={!formData.html_content}
+              >
+                {previewMode ? '✏️ Editar' : '👁️ Preview'}
+              </button>
+            </div>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Nome do Template */}
+            <div>
+              <label htmlFor="nome" className="block text-sm font-medium text-gray-700 mb-2">
+                Nome do Template *
+              </label>
+              <input
+                type="text"
+                id="nome"
+                name="nome"
+                value={formData.nome}
+                onChange={handleInputChange}
+                className={`input-field ${errors.nome ? 'border-red-500' : ''}`}
+                placeholder="Ex: Newsletter Semanal, Promoção Black Friday..."
+                disabled={loading}
+              />
+              {errors.nome && (
+                <p className="mt-1 text-sm text-red-600">⚠️ {errors.nome}</p>
+              )}
+            </div>
+
+            {/* Botões de Templates Rápidos */}
+            <div className="flex gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={insertBasicTemplate}
+                className="text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded hover:bg-blue-200"
+                disabled={loading}
+              >
+                📋 Template Básico
+              </button>
+              <button
+                type="button"
+                onClick={insertPromoTemplate}
+                className="text-sm bg-green-100 text-green-700 px-3 py-1 rounded hover:bg-green-200"
+                disabled={loading}
+              >
+                🛍️ Template Promocional
+              </button>
+            </div>
+
+            {/* Conteúdo HTML */}
+            {!previewMode ? (
+              <div>
+                <label htmlFor="html_content" className="block text-sm font-medium text-gray-700 mb-2">
+                  Conteúdo HTML *
+                </label>
+                <HighlightedTextArea
+                  id="html_content"
+                  name="html_content"
+                  value={formData.html_content}
+                  onChange={(e) => handleInputChange(e)}
+                  rows={12}
+                  className={`font-mono text-sm w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.html_content ? 'border-red-500' : ''}`}
+                  placeholder="Cole ou digite o HTML do seu template aqui...&#10;&#10;Use {nome} e {email} para dados do contato&#10;Use {{vencimento}} para variáveis dinâmicas"
+                  disabled={loading}
+                />
+                {errors.html_content && (
+                  <p className="mt-1 text-sm text-red-600">⚠️ {errors.html_content}</p>
+                )}
+                <p className="mt-2 text-xs text-gray-500">
+                  💡 Use <code className="bg-gray-100 px-1 rounded">{'{nome}'}</code> e <code className="bg-gray-100 px-1 rounded">{'{email}'}</code> para dados do contato, 
+                  ou <code className="bg-blue-100 px-1 rounded">{'{{'}</code><code className="bg-blue-100 px-1 rounded">variavel</code><code className="bg-blue-100 px-1 rounded">{'}}'}</code> para variáveis dinâmicas (configure na aba Variáveis 🔧)
+                </p>
+                
+                {/* Dicas */}
+                <div className="mt-2 p-3 bg-blue-50 rounded-md text-sm text-blue-700">
+                  <p><strong>💡 Dicas:</strong></p>
+                  <ul className="mt-1 space-y-1">
+                    <li>• Use <code>{'{nome}'}</code> para personalizar com o nome do contato</li>
+                    <li>• Use <code>{'{email}'}</code> para mostrar o email do destinatário</li>
+                    <li>• Teste sempre em diferentes dispositivos</li>
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Preview do Template
+                </label>
+                <div className="border border-gray-300 rounded-lg p-4 bg-white max-h-96 overflow-y-auto">
+                  <div 
+                    dangerouslySetInnerHTML={{ 
+                      __html: formData.html_content
+                        .replace(/\{nome\}/g, 'João Silva')
+                        .replace(/\{email\}/g, 'joao@exemplo.com')
+                    }} 
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Validação */}
+            {formData.html_content && (
+              <div className="space-y-2">
+                {validation.errors.length > 0 && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-md">
+                    <h4 className="text-sm font-medium text-red-800">❌ Erros:</h4>
+                    <ul className="mt-1 text-sm text-red-700">
+                      {validation.errors.map((error, index) => (
+                        <li key={index}>• {error}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                
+                {validation.warnings.length > 0 && (
+                  <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+                    <h4 className="text-sm font-medium text-yellow-800">⚠️ Avisos:</h4>
+                    <ul className="mt-1 text-sm text-yellow-700">
+                      {validation.warnings.map((warning, index) => (
+                        <li key={index}>• {warning}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Botões */}
+            <div className="flex gap-3 pt-4">
+              <button
+                type="submit"
+                disabled={loading || !validation.isValid}
+                className="btn-primary flex items-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full spinner"></div>
+                    Criando...
+                  </>
+                ) : (
+                  editingTemplate ? '💾 Salvar Alterações' : '✅ Criar Template'
+                )}
+              </button>
+              
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                disabled={loading}
+                className="btn-secondary"
+              >
+                ❌ Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Lista de templates */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-800">📋 Templates Criados</h3>
+          <button
+            onClick={loadTemplates}
+            disabled={loading}
+            className="text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1"
+          >
+            {loading ? (
+              <>
+                <div className="w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full spinner"></div>
+                Carregando...
+              </>
+            ) : (
+              <>🔄 Atualizar</>
+            )}
+          </button>
+        </div>
+
+        {loading && templates.length === 0 ? (
+          <div className="text-center py-8">
+            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full spinner mx-auto mb-4"></div>
+            <p className="text-gray-600">Carregando templates...</p>
+          </div>
+        ) : templates.length === 0 ? (
+          <div className="text-center py-8">
+            <div className="text-6xl mb-4">📄</div>
+            <p className="text-gray-600 mb-4">Nenhum template encontrado</p>
+            <button
+              onClick={() => setShowForm(true)}
+              className="btn-primary"
+            >
+              ➕ Criar Primeiro Template
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {templates.map((template) => (
+              <div
+                key={template.id}
+                className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+              >
+                <h4 className="font-semibold text-gray-800 mb-2">{template.nome}</h4>
+                <p className="text-sm text-gray-600 mb-3">
+                  Criado em {new Date(template.created_at).toLocaleDateString('pt-BR')}
+                </p>
+                
+                <div className="flex gap-2 flex-wrap">
+                  <button
+                    className="text-blue-600 hover:text-blue-800 text-sm hover:bg-blue-50 px-2 py-1 rounded transition-colors"
+                    onClick={() => handleViewTemplate(template.id)}
+                    disabled={loading}
+                  >
+                    👁️ Visualizar
+                  </button>
+                  <button
+                    className="text-green-600 hover:text-green-800 text-sm hover:bg-green-50 px-2 py-1 rounded transition-colors"
+                    onClick={() => handleEditTemplate(template.id)}
+                    disabled={loading}
+                  >
+                    ✏️ Editar
+                  </button>
+                  <button
+                    className="text-red-600 hover:text-red-800 text-sm hover:bg-red-50 px-2 py-1 rounded transition-colors"
+                    onClick={() => handleDeleteTemplate(template.id, template.nome)}
+                    disabled={loading}
+                  >
+                    🗑️ Excluir
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Modal de Visualização de Template */}
+      {viewingTemplate && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+            {/* Cabeçalho do Modal */}
+            <div className="p-6 border-b border-gray-200 flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">
+                  👁️ Visualizar Template
+                </h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  <strong>{viewingTemplate.nome}</strong> - Criado em {new Date(viewingTemplate.created_at).toLocaleDateString('pt-BR')}
+                </p>
+              </div>
+              <button
+                onClick={() => setViewingTemplate(null)}
+                className="text-gray-400 hover:text-gray-600 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Conteúdo do Modal */}
+            <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+              <div className="space-y-4">
+                {/* Preview do Template */}
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800 mb-3">📄 Preview</h3>
+                  <div className="border border-gray-300 rounded-lg p-4 bg-white max-h-96 overflow-y-auto">
+                    <div 
+                      dangerouslySetInnerHTML={{ 
+                        __html: viewingTemplate.html_content
+                          .replace(/\{nome\}/g, 'João Silva')
+                          .replace(/\{email\}/g, 'joao@exemplo.com')
+                      }} 
+                    />
+                  </div>
+                </div>
+
+                {/* Código HTML */}
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800 mb-3">💻 Código HTML</h3>
+                  <pre className="bg-gray-100 p-4 rounded-lg text-sm overflow-x-auto max-h-64 overflow-y-auto">
+                    <code>{viewingTemplate.html_content}</code>
+                  </pre>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer do Modal */}
+            <div className="p-6 border-t border-gray-200 flex justify-between">
+              <button
+                onClick={() => {
+                  setViewingTemplate(null);
+                  handleEditTemplate(viewingTemplate.id);
+                }}
+                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex items-center gap-2"
+              >
+                ✏️ Editar Template
+              </button>
+              
+              <button
+                onClick={() => setViewingTemplate(null)}
+                className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 transition-colors"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TemplateManager;
